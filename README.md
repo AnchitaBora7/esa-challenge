@@ -23,13 +23,70 @@ The first milestone is one spacecraft with a simplified orbit and basic status v
 
 - [ ] Write user stories and testable acceptance criteria for the first working version.
 - [ ] Record the operating system, hardware, and development tool versions.
-- [ ] Set up a Python environment and run one small test.
+- [x] Set up a Python environment and run one small test.
 - [ ] Create a minimal Unity project and open a sample scene.
 - [ ] Create a minimal React project and start its development server.
 - [ ] Define simulation time, units, coordinate frames, and a synthetic telemetry schema.
 - [ ] Document the exact setup steps after they work on this machine.
 
-Phase 0 is complete when a clean checkout can run the Python test and web development server and open the Unity sample scene. The exact commands will be added as each part is set up and verified.
+Phase 0 is complete when a clean checkout can run the Python test and web development server and open the Unity sample scene. Python has been tested locally; the web server and Unity steps below still need verification.
+
+## Local setup (Windows PowerShell)
+
+Run commands from the repository root unless a step says otherwise. Install Git, VS Code, `uv`, Node.js LTS, and Unity Hub separately. Keep `.venv/`, `web/node_modules/`, and Unity's generated `Library/` folder out of Git.
+
+### Python
+
+Use Python 3.13, as recorded in `.python-version`. On this machine, Windows Application Control blocks the Python download managed by `uv` and the separate `pytest` launcher, so use the existing Python installation and invoke pytest as a module:
+
+```powershell
+uv sync --no-managed-python
+uv run --no-managed-python python -m pytest
+```
+
+The expected result for the current setup test is `1 passed`. `uv sync` recreates `.venv` from `pyproject.toml` and `uv.lock`; do not commit `.venv`.
+
+### Web app
+
+The React and TypeScript starter app is in `web/`. From the repository root:
+
+```powershell
+cd web
+npm ci
+npm run dev
+```
+
+Open the local address printed by Vite (usually `http://localhost:5173`). Stop the server with Ctrl+C. To run the configured checks from `web/`:
+
+```powershell
+npm run lint
+npm run build
+```
+
+These web commands are documented from `web/package.json` and still need a clean-checkout verification.
+
+### Unity (clean-checkout verification pending)
+
+The Unity Universal 3D project is in `esa-unity/`. Install Unity 6.3 LTS through Unity Hub, then open the project from this folder. Use the existing Git repository rather than creating a second one in Hub.
+
+After the Unity project is committed, a fresh checkout should be opened through Unity Hub with **Add project from disk**, selecting `esa-challenge/esa-unity/`. The Editor may need to import assets on first open; confirm the sample scene opens without errors.
+
+## Simulation units and coordinates
+
+The planned Python simulation uses SI units for all physics calculations:
+
+| Quantity | Unit |
+| --- | --- |
+| Position and distance | metres (m) |
+| Time and integration step | seconds (s) |
+| Velocity | metres per second (m/s) |
+| Acceleration | metres per second squared (m/s^2) |
+| Mass | kilograms (kg) |
+| Angle and angular velocity | radians (rad), radians per second (rad/s) |
+| Energy and power | joules (J), watts (W) |
+| Temperature | kelvin (K) |
+
+Orbit position and velocity will be represented in an Earth-centred inertial (ECI) frame. Simulation time is elapsed seconds from a recorded UTC start epoch; it is separate from wall-clock time. Unity will convert and scale these values for rendering rather than use Earth-scale metre coordinates directly. Any displayed values in kilometres, degrees, or Celsius will be converted explicitly from the stored SI values.
 
 ## Development approach
 

@@ -1,0 +1,27 @@
+# Python environment and caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Unity-generated files
+esa-unity/[Ll]ibrary/
+esa-unity/[Tt]emp/
+esa-unity/[Oo]bj/
+esa-unity/[Bb]uild/
+esa-unity/[Bb]uilds/
+esa-unity/[Ll]ogs/
+esa-unity/[Uu]ser[Ss]ettings/
+esa-unity/*.csproj
+esa-unity/*.sln
+esa-unity/*.slnx
+
+# React-generated files (for an app in web/)
+node_modules/
+web/dist/
+
+# Local data and secrets
+data/raw/
+.env
+.env.*
+!.env.example
