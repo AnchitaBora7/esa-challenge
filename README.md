@@ -26,7 +26,7 @@ The first milestone is one spacecraft with a simplified orbit and basic status v
 - [x] Set up a Python environment and run one small test.
 - [ ] Create a minimal Unity project and open a sample scene.
 - [ ] Create a minimal React project and start its development server.
-- [ ] Define simulation time, units, coordinate frames, and a synthetic telemetry schema.
+- [x] Define simulation time, units, coordinate frames, and a synthetic telemetry schema.
 - [ ] Document the exact setup steps after they work on this machine.
 
 Phase 0 is complete when a clean checkout can run the Python test and web development server and open the Unity sample scene. Python has been tested locally; the web server and Unity steps below still need verification.
@@ -87,6 +87,54 @@ The planned Python simulation uses SI units for all physics calculations:
 | Temperature | kelvin (K) |
 
 Orbit position and velocity will be represented in an Earth-centred inertial (ECI) frame. Simulation time is elapsed seconds from a recorded UTC start epoch; it is separate from wall-clock time. Unity will convert and scale these values for rendering rather than use Earth-scale metre coordinates directly. Any displayed values in kilometres, degrees, or Celsius will be converted explicitly from the stored SI values.
+
+## Simulation clock (planned)
+
+- Each run records a UTC start epoch, an initial spacecraft state, a random seed, and a fixed step length. The initial step is 1 second (`1,000,000,000` ns); later experiments may choose another fixed step.
+- At step index `n`, `sim_time_ns = n * step_ns` is elapsed simulation time. Physics advances by whole fixed steps, independently of wall-clock time.
+- Pause leaves the step index and state unchanged; resume continues from them. A speed multiplier changes how quickly steps run for display, not the physics step size.
+- Display UTC is the start epoch plus `sim_time_ns`. `ingest_time_utc` records when telemetry reaches storage and is not used to integrate the orbit.
+- Replaying the same initial state, step length, seed, and ordered commands must reproduce the same states. Later checkpoints will preserve the step index, state, and random-generator state.
+
+## Synthetic telemetry schema (planned)
+
+Each record represents one scalar channel reading. Version 1 has these fields:
+
+| Field | Type and meaning |
+| --- | --- |
+| `schema_version` | Integer contract version; starts at `1` |
+| `event_id` | Stable unique string for deduplication, unchanged on replay |
+| `run_id` | Simulation run identifier |
+| `spacecraft_id` | Spacecraft identifier |
+| `source` | `synthetic` for simulator output; ESA data remains a separate source |
+| `sequence` | Increasing integer per run, spacecraft, and channel |
+| `sim_time_ns` | Integer nanoseconds elapsed since the run's UTC start epoch |
+| `ingest_time_utc` | ISO 8601 UTC timestamp when this record was received |
+| `channel` | Named quantity, including coordinate frame where applicable |
+| `value` | Number, or `null` when the reading is missing |
+| `unit` | SI unit symbol, such as `m` or `m/s` |
+| `quality` | `ok`, `missing`, or `invalid` |
+
+Example synthetic reading:
+
+```json
+{
+  "schema_version": 1,
+  "event_id": "run-001/sat-001/eci_position_x/0",
+  "run_id": "run-001",
+  "spacecraft_id": "sat-001",
+  "source": "synthetic",
+  "sequence": 0,
+  "sim_time_ns": 0,
+  "ingest_time_utc": "2026-12-08T00:00:00Z",
+  "channel": "eci_position_x",
+  "value": 7000000.0,
+  "unit": "m",
+  "quality": "ok"
+}
+```
+
+Missing readings keep `value: null` and `quality: missing`; they are not silently interpolated. Real ESA telemetry retains its own source label, timestamps, and feature pipeline.
 
 ## Development approach
 
